@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poornata Identity Check</title>
+    <style>
+        :root {
+            --blue:    #0056b3;
+            --red:     #CB2129;
+            --green:   #28a745;
+            --orange:  #F7944B;
+            --gray-bg: #f4f7f9;
+            --gray-lt: #e9ecef;
+            --text:    #222;
+            --muted:   #888;
+            --border:  #dde3ea;
+            --radius:  12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: transparent;
+            padding: 16px;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: #ffffff;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+            border-left: 5px solid var(--blue);
+            overflow: hidden;
+        }
+
+        /* ── Header ── */
+        .card-header {
+            background: var(--gray-bg);
+            padding: 14px 20px 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .branding {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        /* ── Status pill ── */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .status-pill.detecting {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+        }
+
+        .status-pill.verified {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #28a745;
+        }
+
+        .status-pill.failed {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* ── Body ── */
+        .card-body { padding: 20px; }
+
+        /* ── Field rows ── */
+        .field-group { margin-bottom: 18px; }
+
+        .field-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .field-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .field-value.loading {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 400;
+            font-style: italic;
+        }
+
+        .field-value.not-found {
+            font-size: 13px;
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        /* skeleton shimmer while loading */
+        .shimmer {
+            height: 18px;
+            width: 180px;
+            border-radius: 6px;
+            background: linear-gradient(90deg, var(--gray-lt) 25%, #d8dde4 50%, var(--gray-lt) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+        }
+
+        @keyframes shimmer {
+            from { background-position: 200% 0; }
+            to   { background-position: -200% 0; }
+        }
+
+        /* divider */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 18px 0;
+        }
+
+        /* ── Auth badge ── */
+        .auth-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--green);
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+
+        .auth-badge svg { flex-shrink: 0; }
+
+        /* ── Manual fallback ── */
+        #manual-section {
+            display: none;
+            margin-top: 16px;
+            padding: 14px;
+            background: #fff8f8;
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+        }
+
+        .manual-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #721c24;
+            margin-bottom: 10px;
+        }
+
+        .inp {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .inp:focus { border-color: var(--blue); }
+
+        .btn-confirm {
+            width: 100%;
+            padding: 11px;
+            background: var(--blue);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: opacity 0.15s;
+        }
+
+        .btn-confirm:hover { opacity: 0.88; }
+
+        .btn-retry {
+            width: 100%;
+            padding: 9px;
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: background 0.15s;
+        }
+
+        .btn-retry:hover { background: var(--gray-bg); }
+
+        /* ── Footer ── */
+        .card-footer {
+            background: var(--gray-bg);
+            padding: 10px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 10px;
+            color: var(--muted);
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+
+    <!-- Header -->
+    <div class="card-header">
+        <div class="branding">POWERED BY SEAMEX</div>
+        <div class="status-pill detecting" id="status-pill">
+            <div class="dot"></div>
+            <span id="status-text">Detecting...</span>
+        </div>
+    </div>
+
+    <!-- Body -->
+    <div class="card-body">
+
+        <!-- Employee Name -->
+        <div class="field-group">
+            <div class="field-label">Employee Name</div>
+            <div class="field-value" id="display-name">
+                <div class="shimmer"></div>
+            </div>
+        </div>
+
+        <!-- Poornata ID -->
+        <div class="field-group">
+            <div class="field-label">Poornata ID</div>
+            <div class="field-value" id="display-pid">
+                <div class="shimmer"></div>
+            </div>
+        </div>
+
+        <!-- Email -->
+        <div class="field-group">
+            <div class="field-label">Email Address</div>
+            <div class="field-value" id="display-email">
+                <div class="shimmer"></div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Auth badge (hidden until verified) -->
+        <div class="auth-badge" id="auth-badge" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="#28a745" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 12 11 14 15 10"/>
+            </svg>
+            Authenticated via ADFS · SharePoint SSO
+        </div>
+
+        <!-- Manual Fallback -->
+        <div id="manual-section">
+            <div class="manual-title">⚠️ Auto-detection failed. Please enter your details.</div>
+            <input class="inp" type="text" id="inp-name"  placeholder="Full Name (Letters only)" />
+            <input class="inp" type="tel"  id="inp-pid"   placeholder="Poornata ID (4–10 digits)" />
+            <input class="inp" type="email" id="inp-email" placeholder="Work Email (optional)" />
+            <button class="btn-confirm" onclick="manualConfirm()">CONFIRM IDENTITY</button>
+            <button class="btn-retry"   onclick="detect()">🔄 Retry Auto-Detection</button>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="card-footer">portal.poornata.com &nbsp;·&nbsp; Secured by Microsoft Azure AD</div>
+</div>
+
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+//  Poornata Identity Detection
+//  Priority order:
+//    1. SharePoint hidden fields (ASP.NET classic pages)
+//    2. SharePoint REST API  /_api/web/currentuser
+//    3. SharePoint _spPageContextInfo (modern pages)
+//    4. PostMessage from parent SharePoint page
+//    5. Manual fallback
+// ─────────────────────────────────────────────────────────────────────────────
+
+    // Store detected identity globally so parent page / other scripts can use it
+    window.PoornataUser = { name: '', pid: '', email: '', source: '' };
+
+    // ── Entry point ──────────────────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', detect);
+
+    async function detect() {
+        setStatus('detecting', 'Detecting...');
+        showShimmer(true);
+        document.getElementById('manual-section').style.display = 'none';
+        document.getElementById('auth-badge').style.display = 'none';
+
+        // 1. Hidden fields (ASP.NET classic SP pages)
+        try {
+            let name  = document.getElementById("ctl00_ctl49_hdnName")?.value       || '';
+            let pid   = document.getElementById("ctl00_ctl49_hdnPoornataId")?.value  || '';
+            let email = document.getElementById("ctl00_ctl49_hdnEmail")?.value        || '';
+
+            // Also try reading from parent frame if embedded in iframe
+            if ((!name || !pid) && window.parent !== window) {
+                const pd = window.parent.document;
+                name  = name  || pd.getElementById("ctl00_ctl49_hdnName")?.value      || '';
+                pid   = pid   || pd.getElementById("ctl00_ctl49_hdnPoornataId")?.value || '';
+                email = email || pd.getElementById("ctl00_ctl49_hdnEmail")?.value       || '';
+            }
+
+            if (isValidName(name) && isValidPID(pid)) {
+                return applyIdentity(name, pid, email, 'SharePoint Hidden Fields');
+            }
+        } catch (e) { /* cross-origin parent, proceed */ }
+
+        // 2. SharePoint REST API
+        try {
+            const resp = await fetch('/_api/web/currentuser?$select=Title,Email,LoginName', {
+                headers: { 'Accept': 'application/json;odata=verbose' },
+                credentials: 'include'
+            });
+
+            if (resp.ok) {
+                const data  = await resp.json();
+                const name  = data.d?.Title || '';
+                const email = data.d?.Email || '';
+
+                // Try to get Poornata ID from User Profile properties
+                let pid = await fetchProfilePID();
+
+                // Fallback: extract numeric prefix from email (e.g. 100234@adityabirla.com)
+                if (!pid) {
+                    const match = email.match(/^(\d{4,10})@/);
+                    if (match) pid = match[1];
+                }
+
+                if (isValidName(name) && isValidPID(pid)) {
+                    return applyIdentity(name, pid, email, 'SharePoint REST API');
+                }
+
+                // Partial: name + email but no PID
+                if (isValidName(name) && email) {
+                    return applyPartial(name, email);
+                }
+            }
+        } catch (e) { /* REST not available */ }
+
+        // 3. _spPageContextInfo (modern SP pages)
+        try {
+            const ctx = window._spPageContextInfo || window.parent?._spPageContextInfo;
+            if (ctx?.userDisplayName) {
+                const name  = ctx.userDisplayName || '';
+                const email = ctx.userEmail       || '';
+                const pid   = await fetchProfilePID();
+                if (isValidName(name) && isValidPID(pid)) {
+                    return applyIdentity(name, pid, email, 'SharePoint Context');
+                }
+                if (isValidName(name)) {
+                    return applyPartial(name, email);
+                }
+            }
+        } catch (e) { /* not available */ }
+
+        // 4. PostMessage from parent (async — wait 3s before showing manual)
+        setStatus('detecting', 'Waiting for SSO...');
+        const pmTimeout = setTimeout(() => {
+            setStatus('failed', 'Not Detected');
+            showShimmer(false);
+            showManual();
+        }, 3000);
+
+        window.addEventListener('message', function onMessage(event) {
+            const { pName, pPID, pEmail } = event.data || {};
+            if (isValidName(pName) && isValidPID(pPID)) {
+                clearTimeout(pmTimeout);
+                window.removeEventListener('message', onMessage);
+                applyIdentity(pName, pPID, pEmail || '', 'Parent PostMessage');
+            }
+        });
+    }
+
+    // ── Fetch Poornata ID from SharePoint User Profile ───────────────────────
+    async function fetchProfilePID() {
+        try {
+            const resp = await fetch(
+                '/_api/SP.UserProfiles.PeopleManager/GetMyProperties?$select=UserProfileProperties',
+                { headers: { 'Accept': 'application/json;odata=verbose' }, credentials: 'include' }
+            );
+            if (!resp.ok) return '';
+            const data  = await resp.json();
+            const props = data.d?.UserProfileProperties?.results || [];
+
+            // Adjust key names below to match your SharePoint User Profile property names
+            const pid = props.find(p =>
+                p.Key === 'PoornataID'  ||
+                p.Key === 'Poornata_ID' ||
+                p.Key === 'EmployeeID'  ||
+                p.Key === 'EmpID'
+            );
+            return pid?.Value || '';
+        } catch (e) { return ''; }
+    }
+
+    // ── Apply full identity ──────────────────────────────────────────────────
+    function applyIdentity(name, pid, email, source) {
+        window.PoornataUser = { name, pid, email, source };
+
+        setField('display-name',  name);
+        setField('display-pid',   pid);
+        setField('display-email', email || 'Not available');
+
+        setStatus('verified', 'Verified');
+        document.getElementById('auth-badge').style.display = 'flex';
+        document.getElementById('manual-section').style.display = 'none';
+        showShimmer(false);
+
+        console.log('[Poornata SSO] Identity resolved via', source, '→', window.PoornataUser);
+
+        // Dispatch event so other scripts on the page can react
+        window.dispatchEvent(new CustomEvent('poornataIdentityReady', { detail: window.PoornataUser }));
+    }
+
+    // ── Partial: name + email but no PID ────────────────────────────────────
+    function applyPartial(name, email) {
+        setField('display-name',  name);
+        setField('display-email', email);
+        setField('display-pid',   '', true);
+
+        setStatus('failed', 'ID Missing');
+        showShimmer(false);
+
+        const manual = document.getElementById('manual-section');
+        manual.style.display = 'block';
+        manual.innerHTML = `
+            <div class="manual-title">⚠️ Signed in as <strong>${name}</strong> but Poornata ID was not found.</div>
+            <input class="inp" type="tel" id="inp-pid" placeholder="Enter Poornata ID (4–10 digits)" />
+            <button class="btn-confirm" onclick="partialConfirm('${name}','${email}')">CONFIRM ID</button>
+            <button class="btn-retry"   onclick="detect()">🔄 Retry</button>
+        `;
+    }
+
+    // ── Manual entry confirm ─────────────────────────────────────────────────
+    function manualConfirm() {
+        const name  = (document.getElementById('inp-name')?.value  || '').trim();
+        const pid   = (document.getElementById('inp-pid')?.value   || '').trim();
+        const email = (document.getElementById('inp-email')?.value || '').trim();
+
+        if (!isValidName(name)) { alert('Please enter a valid name (letters only, min 3 chars).'); return; }
+        if (!isValidPID(pid))   { alert('Please enter a valid Poornata ID (4–10 digits).'); return; }
+
+        applyIdentity(name, pid, email, 'Manual Entry');
+    }
+
+    function partialConfirm(name, email) {
+        const pid = (document.getElementById('inp-pid')?.value || '').trim();
+        if (!isValidPID(pid)) { alert('Please enter a valid Poornata ID (4–10 digits).'); return; }
+        applyIdentity(name, pid, email, 'Partial Manual');
+    }
+
+    // ── UI helpers ───────────────────────────────────────────────────────────
+    function setField(id, value, notFound = false) {
+        const el = document.getElementById(id);
+        el.innerHTML = '';
+        el.className = 'field-value' + (notFound ? ' not-found' : '');
+        el.textContent = notFound ? 'Not Found' : (value || '—');
+    }
+
+    function showShimmer(on) {
+        ['display-name','display-pid','display-email'].forEach(id => {
+            const el = document.getElementById(id);
+            if (on) {
+                el.innerHTML = '<div class="shimmer"></div>';
+                el.className = 'field-value';
+            }
+        });
+    }
+
+    function showManual() {
+        document.getElementById('manual-section').style.display = 'block';
+    }
+
+    function setStatus(type, text) {
+        const pill = document.getElementById('status-pill');
+        pill.className = 'status-pill ' + type;
+        document.getElementById('status-text').textContent = text;
+    }
+
+    function isValidName(v) { return v && /^[A-Za-z\s]{3,}$/.test(v.trim()) && v.trim() !== 'Not Found'; }
+    function isValidPID(v)  { return v && /^[0-9]{4,10}$/.test(v.trim())    && v.trim() !== 'Not Found'; }
+</script>
+</body>
+</html>
